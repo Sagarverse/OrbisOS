@@ -10,12 +10,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val OrbisColorScheme = darkColorScheme(
-    primary = OrbisCyan,
-    secondary = OrbisPurple,
-    tertiary = OrbisBlue,
+    primary = OrbisMatrixGreen,
+    secondary = OrbisMatrixAccent,
+    tertiary = OrbisMatrixGreen,
     background = OrbisBlack,
     surface = OrbisGraphite,
-    onPrimary = OrbisTextPrimary,
+    onPrimary = OrbisBlack,
     onSecondary = OrbisTextPrimary,
     onTertiary = OrbisTextPrimary,
     onBackground = OrbisTextPrimary,

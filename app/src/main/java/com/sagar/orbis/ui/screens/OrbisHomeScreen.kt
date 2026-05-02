@@ -2,6 +2,7 @@ package com.sagar.orbis.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,7 +51,10 @@ import java.util.Locale
 enum class DisplayMode { CLOCK, STOPWATCH }
 
 @Composable
-fun OrbisHomeScreen() {
+fun OrbisHomeScreen(
+    onAssistantTrigger: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     
@@ -144,9 +150,6 @@ fun OrbisHomeScreen() {
                             state = rememberDraggableState { delta ->
                                 if (delta < -30 && !isDrawerOpen) {
                                     isDrawerOpen = true
-                                } else if (delta > 30 && !isDrawerOpen) {
-                                    val intent = context.packageManager.getLaunchIntentForPackage("com.openai.chatgpt")
-                                    if (intent != null) context.startActivity(intent)
                                 }
                             }
                         )
@@ -167,8 +170,7 @@ fun OrbisHomeScreen() {
                                     if (totalDrag.x > 20 && Math.abs(totalDrag.x) > Math.abs(totalDrag.y) && !isDrawerOpen && !assistantTriggered) {
                                         change.consume()
                                         assistantTriggered = true
-                                        val intent = Intent(Intent.ACTION_VOICE_COMMAND).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        try { context.startActivity(intent) } catch (e: Exception) {}
+                                        onAssistantTrigger()
                                     } 
                                     
                                     // Swipe LEFT (Negative X) -> DON'T consume, allowing the parent Pager to see it
@@ -182,8 +184,53 @@ fun OrbisHomeScreen() {
                         }
                     ) {
                         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(top = 60.dp), horizontalArrangement = Arrangement.End) {
-                                IconButton(onClick = { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }, modifier = Modifier.clip(CircleShape).background(OrbisGraphite.copy(alpha = 0.4f))) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 60.dp, start = 24.dp, end = 24.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Neural Core Trigger (Top Left)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(OrbisGraphite.copy(alpha = 0.4f))
+                                        .border(1.dp, OrbisMatrixGreen.copy(alpha = 0.3f), CircleShape)
+                                        .clickable { 
+                                            Log.d("OrbisHome", "Neural Core Clicked")
+                                            onAssistantTrigger() 
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    // Pulsing Core
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(OrbisMatrixGreen)
+                                    )
+                                    // Inner Ring
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .border(1.dp, OrbisMatrixGreen.copy(alpha = 0.4f), CircleShape)
+                                    )
+                                    // Outer Glow
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(OrbisMatrixGreen.copy(alpha = 0.15f), Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+
+                                IconButton(onClick = onOpenSettings, modifier = Modifier.clip(CircleShape).background(OrbisGraphite.copy(alpha = 0.4f))) {
                                     Icon(Icons.Default.Settings, contentDescription = null, tint = Color.White.copy(alpha = 0.8f))
                                 }
                             }
@@ -203,10 +250,10 @@ fun OrbisHomeScreen() {
                                 SevenSegmentClock(time = timeDigits, activeColors = listOf(Color.Red, Color.White, Color.White, Color.White), digitWidth = 36.dp, digitHeight = 64.dp)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(text = amPmString, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (displayMode == DisplayMode.STOPWATCH) OrbisCyan else Color.White.copy(alpha = 0.6f), letterSpacing = 1.sp)
+                                    Text(text = amPmString, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (displayMode == DisplayMode.STOPWATCH) OrbisMatrixGreen else Color.White.copy(alpha = 0.6f), letterSpacing = 1.sp)
                                     if (displayMode == DisplayMode.CLOCK) {
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        Text(text = "$dayOfWeek, $dateString", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OrbisCyan.copy(alpha = 0.8f), letterSpacing = 2.sp)
+                                        Text(text = "$dayOfWeek, $dateString", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OrbisMatrixGreen.copy(alpha = 0.8f), letterSpacing = 2.sp)
                                     }
                                 }
                             }
@@ -243,10 +290,10 @@ fun OrbisHomeScreen() {
                     Row(modifier = Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.Center) {
                         Box(modifier = Modifier.size(40.dp, 4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)).clickable { isDrawerOpen = false })
                     }
-                    OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp), placeholder = { Text("Search apps...", color = OrbisTextSecondary) }, leadingIcon = { Icon(Icons.Default.Search, tint = OrbisCyan, contentDescription = null) }, colors = TextFieldDefaults.colors(focusedContainerColor = OrbisGraphite, unfocusedContainerColor = OrbisGraphite, focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedIndicatorColor = OrbisCyan.copy(alpha = 0.5f), unfocusedIndicatorColor = Color.Transparent), shape = RoundedCornerShape(20.dp), singleLine = true)
+                    OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp), placeholder = { Text("Search apps...", color = OrbisTextSecondary) }, leadingIcon = { Icon(Icons.Default.Search, tint = OrbisMatrixGreen, contentDescription = null) }, colors = TextFieldDefaults.colors(focusedContainerColor = OrbisGraphite, unfocusedContainerColor = OrbisGraphite, focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedIndicatorColor = OrbisMatrixGreen.copy(alpha = 0.5f), unfocusedIndicatorColor = Color.Transparent), shape = RoundedCornerShape(20.dp), singleLine = true)
                     if (isLoadingApps && allApps.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(color = OrbisCyan, modifier = Modifier.size(24.dp)); Spacer(modifier = Modifier.height(16.dp)); Text("Loading apps...", color = OrbisTextSecondary) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(color = OrbisMatrixGreen, modifier = Modifier.size(24.dp)); Spacer(modifier = Modifier.height(16.dp)); Text("Loading apps...", color = OrbisTextSecondary) }
                         }
                     } else if (allApps.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -263,8 +310,8 @@ fun OrbisHomeScreen() {
 
         // Popups and Notifiers
         AnimatedVisibility(visible = notificationMessage != null, enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(), exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(), modifier = Modifier.align(Alignment.TopCenter).padding(top = 50.dp)) {
-            Row(modifier = Modifier.clip(CircleShape).background(OrbisGraphite).border(1.dp, OrbisCyan.copy(alpha = 0.5f), CircleShape).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = OrbisCyan, modifier = Modifier.size(18.dp)); Spacer(modifier = Modifier.width(10.dp)); Text(text = notificationMessage ?: "", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Row(modifier = Modifier.clip(CircleShape).background(OrbisGraphite).border(1.dp, OrbisMatrixGreen.copy(alpha = 0.5f), CircleShape).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = OrbisMatrixGreen, modifier = Modifier.size(18.dp)); Spacer(modifier = Modifier.width(10.dp)); Text(text = notificationMessage ?: "", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
         if (appToUnpinHome != null) { ConfirmationPopup(title = "Remove Favorite", message = "Remove ${appToUnpinHome?.name} from home screen?", onConfirm = { appToUnpinHome?.let { AppManager.togglePin(context, it.packageName, false); loadApps() }; appToUnpinHome = null }, onCancel = { appToUnpinHome = null }) }
@@ -296,7 +343,7 @@ fun AppRowItem(
     var holdCompleted by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (isBeingHeld) OrbisCyan.copy(alpha = 0.15f) else OrbisGraphite.copy(alpha = 0.5f)).border(width = 1.dp, color = if (isBeingHeld) OrbisCyan.copy(alpha = 0.3f) else Color.Transparent, shape = RoundedCornerShape(20.dp))
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (isBeingHeld) OrbisMatrixGreen.copy(alpha = 0.15f) else OrbisGraphite.copy(alpha = 0.5f)).border(width = 1.dp, color = if (isBeingHeld) OrbisMatrixGreen.copy(alpha = 0.3f) else Color.Transparent, shape = RoundedCornerShape(20.dp))
             .pointerInput(app.packageName) {
                 detectTapGestures(
                     onTap = { if (!holdCompleted) { val intent = context.packageManager.getLaunchIntentForPackage(app.packageName); if (intent != null) context.startActivity(intent) } },
@@ -320,7 +367,7 @@ fun AppRowItem(
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = if (app.isEssential) OrbisCyan else Color.White.copy(alpha = 0.2f)
+                    tint = if (app.isEssential) OrbisMatrixGreen else Color.White.copy(alpha = 0.2f)
                 )
             }
         }
